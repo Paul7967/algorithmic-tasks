@@ -1,44 +1,41 @@
-export const getTreeTextFromString = (inStr) => {
+const getTreeTextFromString = (inStr) => {
     const getTreeStack = (str) => {
-        const treeStack = [];
-        let currentNode = { value: '', children: [] };
-        let nodeName = '';
+        const rootNode = { value: 'root', children: [] }
+        const treeStack = [rootNode];
+        let currentNode = rootNode;
+        let nodeName = 'root';
+        let currentParent = null;
 
         for (const char of str) {
             if (char === '(') {
-                // создаем новую ветку
-                if (nodeName) {
-                    currentNode.value = nodeName;
-                    currentNode.children.push({
-                        value: nodeName,
-                        children: [],
-                    });
-                    nodeName = '';
-                }
                 treeStack.push(currentNode);
-                const newNode = { value: '', children: [] };
-                currentNode.children.push(newNode);
-                currentNode = newNode;
+
+                currentParent = currentNode;
+                nodeName = '';
             } else if (char === ')') {
                 if (nodeName) {
-                    // если есть имя узла добавляем узел ребенок в текущую ветку
-                    currentNode.children.push({
+                    currentNode = {
                         value: nodeName,
                         children: [],
-                    });
+                    }
+                    currentParent.children.push(currentNode);
                     nodeName = '';
                 }
-                currentNode = treeStack.pop(); // переходим на уровень вверх
+                // переходим на уровень вверх
+                currentNode = treeStack.pop(); 
+                currentParent = treeStack[treeStack.length-1];
             } else if (char === ' ') {
                 if (nodeName) {
                     // если есть имя узла добавляем узел ребенок в текущую ветку
-                    currentNode.children.push({
+                    currentNode = {
                         value: nodeName,
                         children: [],
-                    });
+                    }
+                    currentParent.children.push(currentNode);
                     nodeName = '';
                 }
             } else {
+                // собираем имя узла
                 nodeName += char;
             }
         }
@@ -50,39 +47,43 @@ export const getTreeTextFromString = (inStr) => {
         return currentNode.children[0];
     };
 
-    let prefixAddition = 0;
+    const getTreeTextFromStack = (node, prefix = '', isLast = true, maxValLength=1, parrentNodeString='') => {
+        let maxValueLength = 1;
+        node.children.forEach(({value}) => {
+            if (value.length>maxValueLength) maxValueLength=value.length
+        })
 
-    const getTreeTextFromStack = (node, prefix = '', isLast = true) => {
-        const childrenSuffix = node.children.length > 0 ? '---+' : '';
-
-        const nextString = node.value !== '' ? '\n' : '';
-        let result = `${nextString + prefix + node.value}`;
-        if (node.value === '') {
-            result = childrenSuffix;
-        }
+        const suffixAddition = '-'.repeat(maxValLength-node.value.length+1);
+        const childrenSuffix = node.children.length > 0 ? 
+            suffixAddition + '--+' : 
+            '';
+        
+        const prefixAdditionLentgth = parrentNodeString.length-4-node.value.length    
+        const prefixAddition = ' '.repeat(prefixAdditionLentgth < 0 ?
+            0:
+            prefixAdditionLentgth);
+        let result =  prefix + prefixAddition + node.value + childrenSuffix + '\n'; 
+            
         const childrenCount = node.children.length;
-
-        const prefixAdditionStr = 'd'.repeat(prefixAddition);
-
-        prefixAddition =
-            +node.value.length > 0
-                ? prefixAddition + node.value.length - 1
-                : prefixAddition;
-
+           
         node.children.forEach((child, index) => {
             const newPrefix =
-                prefix + prefixAdditionStr + (isLast ? '    ' : '│   ');
+            prefix + (isLast ? '    ' : '│   ');
             const isLastChild = index === childrenCount - 1;
-
-            result += getTreeTextFromStack(child, newPrefix, isLastChild);
+            
+            const parrentNodeString = node.value + childrenSuffix;
+            result += getTreeTextFromStack(child, newPrefix, isLastChild, maxValueLength, parrentNodeString);
         });
         return result;
     };
 
     try {
         const tree = getTreeStack(inStr);
-        return getTreeTextFromStack(tree, '', true).slice(5);
+        
+        return getTreeTextFromStack(tree, '', true);
     } catch (error) {
         return 'Ошибка';
     }
 };
+
+console.log(getTreeTextFromString('(1 (2 (4 5 66 (7) 108 (9)) 3))'));
