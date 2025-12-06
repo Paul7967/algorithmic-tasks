@@ -27,7 +27,7 @@ function copy(inVal) {
 	const result = Array.isArray(inVal) ? [] : {}
 
 	for (const key in inVal) {
-		if (typeof (inVal[key] !== "object")) {
+		if (inVal[key] === null || typeof (inVal[key]) !== "object") {
 			result[key] = inVal[key]
 		} else {
 			result[key] = copy(inVal)
